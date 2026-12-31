@@ -151,10 +151,11 @@ docker_host = None
 insecure_registry = INSECURE_REGISTRY
 filename = DEFAULT_CONFIG_FILE
 days = DEFAULT_DAYS
+output_file = ''
 # parse command line arguments
 
 try:
-    (options, args) = getopt.getopt(sys.argv[1:], 'f:d:r:n:ih', ['file=', 'days=', 'registry=', 'namespace=', 'insecure_registry', 'help'])
+    (options, args) = getopt.getopt(sys.argv[1:], 'f:d:r:n:o:ih', ['file=', 'days=', 'registry=', 'namespace=', 'output=', 'insecure_registry', 'help'])
 except getopt.GetoptError:
     help()
 namespace = DEFAULT_NAMESPACE
@@ -166,6 +167,8 @@ for option in options:
         registry = option[1]
     elif option[0] == '-n' or option[0] == '--namespace':
         namespace = option[1]
+    elif option[0] == '-o' or option[0] == '--output':
+        output_file = option[1]
     elif option[0] == '-i' or option[0] == '--insecure_registry':
         insecure_registry = True
     elif option[0] == '-d' or option[0] == '--days':
@@ -182,7 +185,9 @@ lines = [line.strip() for line in open(filename)]
 print('Syncing images within %d days ...' % days)
 # client = docker.Client(docker_host)
 
-client = docker.from_env()
+# client = docker.from_env()
+
+output_result={}
 
 for line in lines:
 
@@ -206,6 +211,13 @@ for line in lines:
             registry = repo_names[0]
             ns = repo_names[1]
             new_repo = repo_names[2]
-        sync_repo(client, registry, ns, insecure_registry, repo, new_repo)
+        if output_file != '':
+            output_result[repo] = registry + '/' + ns + '/' + new_repo
+        else:
+            sync_repo(client, registry, ns, insecure_registry, repo, new_repo)
     except Exception:
         traceback.print_exc()
+
+if output_file != '':
+    with open(output_file, "w") as write_file:
+        json.dump(output_result, write_file, indent=4)
